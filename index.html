@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ximpler EDGE v5.7 · Video Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --em:#0d6b58;--em-l:#10896f;--em-s:#e6f4f0;
+  --blue:#1a56d6;--blue-s:#eff4ff;--blue-b:#c3d4f8;
+  --amber:#f59e0b;--amber-s:#fff8db;
+  --rose:#c0292b;--rose-s:#fef2f2;--rose-b:#fca5a5;
+  --violet:#6d28d9;--violet-s:#f5f3ff;
+  --slate:#475569;--slate-s:#f1f5f9;
+  --teal:#0e7490;--teal-s:#ecfeff;
+  --bg:#f0f2f5;--surface:#fff;--surface2:#f8f9fb;
+  --border:#e2e5ea;--border2:#cdd1d8;
+  --text:#111827;--text2:#374151;--muted:#6b7280;
+  --font:'DM Sans',system-ui,sans-serif;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#0f1117; font-family:var(--font); overflow:hidden; height:100vh; }
+
+/* ─── DEMO SHELL ─── */
+#demoShell {
+  width:100%; height:100vh;
+  display:flex; flex-direction:column;
+  background:#0f1117;
+}
+
+/* top chrome bar */
+.demo-chrome {
+  background:#1a1d27;
+  border-bottom:1px solid #2a2d3a;
+  padding:10px 18px;
+  display:flex; align-items:center; justify-content:space-between;
+  flex-shrink:0;
+}
+.demo-chrome-dots { display:flex; gap:6px; }
+.demo-chrome-dot { width:12px; height:12px; border-radius:50%; }
+.dot-red { background:#ff5f57; }
+.dot-yellow { background:#ffbd2e; }
+.dot-green { background:#28c840; }
+.demo-chrome-url {
+  background:#0f1117; border:1px solid #2a2d3a; border-radius:8px;
+  padding:5px 14px; font-size:12px; color:#6b7aaa; font-family:'DM Mono',monospace;
+  min-width:280px; text-align:center;
+}
+.demo-chrome-right { display:flex; gap:8px; align-items:center; }
+.demo-badge-live {
+  background:#c0292b; color:#fff; border-radius:99px;
+  padding:3px 8px; font-size:10px; font-weight:800; letter-spacing:.05em;
+  animation: pulse-live 1.5s infinite;
+}
+@keyframes pulse-live { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+/* screen area */
+.demo-screen {
+  flex:1; overflow:hidden; position:relative;
+  background:var(--bg);
+}
+
+/* overlay layer for annotations */
+#annotationLayer {
+  position:absolute; inset:0; pointer-events:none; z-index:100;
+}
+
+/* ─── SCENE CONTAINER ─── */
+#scene {
+  position:absolute; inset:0;
+  overflow:hidden;
+}
+.scene-slide {
+  position:absolute; inset:0;
+  opacity:0;
+  transition: opacity .4s ease;
+  overflow:hidden;
+}
+.scene-slide.active { opacity:1; }
+
+/* ─── PROGRESS BAR ─── */
+.demo-progress {
+  height:3px; background:#1a1d27; flex-shrink:0;
+  position:relative;
+}
+.demo-progress-fill {
+  height:100%; background:linear-gradient(90deg, var(--em-l), var(--blue));
+  width:0%; transition:width .5s ease;
+}
+
+/* ─── BOTTOM HUD ─── */
+.demo-hud {
+  background:#1a1d27; border-top:1px solid #2a2d3a;
+  padding:10px 18px;
+  display:flex; align-items:center; justify-content:space-between;
+  flex-shrink:0;
+}
+.demo-tab-label {
+  font-size:13px; font-weight:700; color:#a0aec0;
+}
+.demo-tab-name {
+  color:#60e0c0; font-weight:800;
+}
+.demo-controls { display:flex; gap:8px; align-items:center; }
+.demo-btn {
+  background:#242740; border:1px solid #2a2d3a; color:#a0aec0;
+  border-radius:8px; padding:6px 12px; font-size:12px; font-weight:600;
+  cursor:pointer; transition:.15s;
+  font-family:var(--font);
+}
+.demo-btn:hover { background:#2e3250; color:#fff; }
+.demo-btn.primary { background:var(--em); border-color:var(--em); color:#fff; }
+.demo-btn.primary:hover { background:var(--em-l); }
+#slideCounter { font-size:12px; color:#6b7aaa; font-family:'DM Mono',monospace; min-width:60px; text-align:center;}
+
+/* ─── ANNOTATION TOOLTIP ─── */
+.anno-bubble {
+  position:absolute;
+  background:rgba(15,17,23,.92);
+  border:1px solid rgba(100,220,180,.3);
+  border-radius:12px;
+  padding:10px 14px;
+  font-size:12px; font-weight:600; color:#e2e8f0;
+  max-width:260px; line-height:1.5;
+  backdrop-filter:blur(8px);
+  box-shadow:0 8px 32px rgba(0,0,0,.4);
+  animation: anno-in .3s ease;
+  pointer-events:none;
+}
+.anno-bubble em { color:#60e0c0; font-style:normal; font-weight:800; }
+.anno-bubble::before {
+  content:'💡'; font-size:14px; margin-right:6px;
+}
+@keyframes anno-in { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* ─── CLICK RIPPLE ─── */
+.click-ripple {
+  position:absolute; width:28px; height:28px;
+  border:2px solid rgba(96,224,192,.7);
+  border-radius:50%; pointer-events:none;
+  animation:ripple-out .6s ease forwards;
+  transform:translate(-50%,-50%);
+}
+@keyframes ripple-out {
+  0%{opacity:1;transform:translate(-50%,-50%) scale(0.3);}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1);}
+}
+
+/* ─── SHARED UI COMPONENTS ─── */
+.page { max-width:1400px; margin:0 auto; padding:20px 24px; height:100%; overflow:auto; }
+h1 { font-size:24px; font-weight:800; letter-spacing:-.4px; }
+h2 { font-size:18px; font-weight:700; }
+h3 { font-size:14px; font-weight:700; }
+
+.topbar { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+.badge { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:99px; font-size:11px; font-weight:700; }
+.b-green{background:var(--em-s);color:var(--em)}.b-red{background:var(--rose-s);color:var(--rose)}
+.b-yellow{background:var(--amber-s);color:var(--amber)}.b-blue{background:var(--blue-s);color:var(--blue)}
+.b-violet{background:var(--violet-s);color:var(--violet)}.b-gray{background:var(--slate-s);color:var(--slate)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer;border:1px solid transparent;font-family:var(--font);}
+.btn-primary{background:var(--em);color:#fff;border-color:var(--em);}
+.btn-secondary{background:var(--surface);color:var(--text2);border-color:var(--border2);}
+.btn-sm{padding:5px 9px;font-size:11px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.card-pad{padding:16px;}
+
+.nav-tabs { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:2px; }
+.nav-tab { padding:7px 12px; border-radius:8px 8px 0 0; font-size:12px; font-weight:700; cursor:pointer; border:none; background:transparent; color:var(--muted); border-bottom:2px solid transparent; margin-bottom:-1px; font-family:var(--font); }
+.nav-tab.active { color:var(--em); border-bottom-color:var(--em); background:var(--surface); }
+
+.summary-strip { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin-bottom:14px; }
+.sc { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:11px 12px; }
+.sc-label { font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:3px; }
+.sc-val { font-size:20px; font-weight:800; line-height:1; }
+.sc-note { font-size:10px; color:var(--muted); margin-top:2px; }
+
+/* ─── SLIDE STYLES ─── */
+
+/* INTRO SLIDE */
+.slide-intro {
+  background:linear-gradient(135deg,#0d1117 0%,#0f2a22 50%,#0d1117 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  color:#fff; text-align:center; padding:40px;
+}
+.intro-logo { font-size:42px; font-weight:900; color:#60e0c0; margin-bottom:8px; letter-spacing:-1px; }
+.intro-logo span { color:#fff; font-weight:400; }
+.intro-subtitle { font-size:15px; color:#a0c4b0; margin-bottom:24px; }
+.intro-pills { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:28px; }
+.intro-pill { background:rgba(96,224,192,.12); border:1px solid rgba(96,224,192,.25); color:#60e0c0; border-radius:99px; padding:6px 12px; font-size:11px; font-weight:700; }
+.intro-desc { max-width:480px; font-size:13px; line-height:1.6; color:#8ca5a0; }
+
+/* KPI TABLE SLIDE */
+.kpi-table { width:100%; border-collapse:collapse; }
+.kpi-table th,td { padding:9px 10px; border-bottom:1px solid var(--border); font-size:12px; vertical-align:middle; }
+.kpi-table th { background:var(--surface2); color:var(--muted); font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; }
+.kpi-name { font-weight:700; color:var(--text); }
+.kpi-sub { font-size:10px; color:var(--muted); margin-top:2px; }
+.gauge-mini { display:inline-flex; align-items:center; gap:6px; }
+.gauge-bar { width:80px; height:7px; background:#e5e7eb; border-radius:99px; overflow:hidden; }
+.gauge-fill { height:100%; border-radius:99px; transition:width .8s; }
+.gauge-fill.green{background:var(--em-l)} .gauge-fill.amber{background:var(--amber)} .gauge-fill.rose{background:var(--rose)}
+.igee-pill { display:inline-flex; border-radius:99px; padding:4px 8px; font-size:11px; font-weight:800; }
+.igee-green{background:var(--em-s);color:var(--em)}.igee-amber{background:var(--amber-s);color:var(--amber)}.igee-rose{background:var(--rose-s);color:var(--rose)}
+
+/* cascade zone */
+.cascade-zone { background:var(--surface2); border-top:2px dashed var(--em-s); padding:12px 14px; animation:cascade-in .4s ease; }
+@keyframes cascade-in { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+.cascade-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.cascade-title { font-size:12px; font-weight:800; color:var(--em); }
+.init-row { display:grid; grid-template-columns:2fr 1fr 1fr 100px; gap:8px; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:6px; font-size:11px; }
+.init-name { font-weight:700; }
+.mini-prog-bar { height:5px; background:#e5e7eb; border-radius:99px; overflow:hidden; }
+.mini-prog-fill { height:100%; border-radius:99px; background:var(--em-l); }
+
+/* MAPEO SLIDE */
+.map-node-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.map-node { background:var(--surface); border:1px solid var(--border2); border-radius:10px; padding:10px; border-left:4px solid var(--em); transition:.2s; }
+.map-node.blue{border-left-color:var(--blue)}.map-node.violet{border-left-color:var(--violet)}
+.map-node-title { font-size:11px; font-weight:800; }
+.map-node-meta { font-size:10px; color:var(--muted); margin-top:3px; }
+.map-node-pills { display:flex; gap:4px; flex-wrap:wrap; margin-top:6px; }
+
+/* ALERTS */
+.alert-card { border-radius:12px; overflow:hidden; border:1px solid var(--border); margin-bottom:10px; }
+.alert-head { padding:11px 14px; border-bottom:1px solid var(--border); background:var(--surface2); display:flex; justify-content:space-between; align-items:start; }
+.alert-title { font-size:13px; font-weight:800; }
+.alert-meta { font-size:11px; color:var(--muted); margin-top:2px; }
+.alert-body { padding:10px 14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.alert-panel { border:1px solid var(--border); border-radius:8px; padding:8px; background:var(--surface); }
+.alert-panel-title { font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:5px; }
+.alert-panel-text { font-size:11px; font-weight:600; color:var(--text); }
+.sev-critical{border-left:5px solid var(--rose)}
+.sev-committee{border-left:5px solid var(--amber)}
+.sev-adjust{border-left:5px solid var(--blue)}
+
+/* COMMITTEE */
+.agenda-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+.agenda-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:11px; }
+.agenda-card.p-critical{border-left:4px solid var(--rose)}.agenda-card.p-high{border-left:4px solid var(--amber)}.agenda-card.p-medium{border-left:4px solid var(--blue)}
+.agenda-type { font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:4px; }
+.agenda-title { font-size:12px; font-weight:700; line-height:1.4; }
+.decision-box { background:var(--blue-s); border:1px solid var(--blue-b); border-radius:8px; padding:7px; font-size:11px; color:var(--blue); margin-top:7px; font-weight:600; }
+
+/* MINUTES */
+.minute-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; border-left:4px solid var(--violet); overflow:hidden; margin-bottom:10px; }
+.minute-head { padding:12px 14px; border-bottom:1px solid var(--border); }
+.minute-title { font-size:14px; font-weight:800; }
+.minute-meta { font-size:11px; color:var(--muted); margin-top:2px; }
+.agreement-card { border:1px solid var(--border); border-radius:8px; padding:8px 10px; background:var(--surface2); border-left:3px solid var(--teal); margin-bottom:6px; }
+.agreement-title { font-size:12px; font-weight:800; }
+.agreement-meta { font-size:10px; color:var(--muted); margin-top:2px; }
+
+/* TOM */
+.tom-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+.tom-component { border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--surface2); }
+.tom-label { font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:5px; }
+.tom-value { font-size:12px; color:var(--text); line-height:1.45; }
+
+/* ALIGNMENT */
+.align-row { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr; gap:8px; align-items:center; padding:9px 10px; border-bottom:1px solid var(--border); font-size:11px; }
+.align-row:last-child{border-bottom:none}
+.align-obj { font-weight:800; }
+.align-score { display:inline-flex; border-radius:99px; padding:4px 9px; font-size:10px; font-weight:800; }
+.align-high{background:var(--em-s);color:var(--em)}.align-mid{background:var(--amber-s);color:var(--amber)}.align-low{background:var(--rose-s);color:var(--rose)}
+
+/* BRECHAS */
+.brecha-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:8px; border-left:3px solid var(--violet); }
+.brecha-obj { font-weight:800; font-size:13px; }
+.brecha-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px; }
+.brecha-box { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px; }
+.brecha-box-label { font-size:9px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+.brecha-box-value { font-size:11px; color:var(--text2); line-height:1.4; }
+
+/* IMPACTO */
+.impact-obj { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:10px; }
+.impact-obj-title { font-size:15px; font-weight:800; }
+.impact-pills { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.impact-pill { display:inline-flex; border-radius:99px; padding:5px 9px; font-size:11px; font-weight:700; background:var(--slate-s); color:var(--slate); }
+.impact-pill.ok{background:var(--em-s);color:var(--em)}.impact-pill.warn{background:var(--amber-s);color:var(--amber)}.impact-pill.bad{background:var(--rose-s);color:var(--rose)}
+
+/* BENEFICIOS */
+.benefit-table { width:100%; border-collapse:collapse; font-size:11px; }
+.benefit-table th { background:var(--surface2); padding:8px 10px; text-align:left; font-size:9px; font-weight:800; text-transform:uppercase; color:var(--muted); }
+.benefit-table td { padding:9px 10px; border-bottom:1px solid var(--border); }
+.use-bar { display:flex; align-items:center; gap:6px; }
+.use-track { height:6px; background:#e5e7eb; border-radius:99px; overflow:hidden; flex:1; }
+.use-fill { height:100%; border-radius:99px; background:var(--em-l); }
+.use-fill.mid{background:var(--amber)}.use-fill.high{background:var(--rose)}
+
+/* OPERATIVO */
+.op-table { width:100%; border-collapse:collapse; }
+.op-table th { background:var(--surface2); padding:8px 10px; text-align:left; font-size:9px; font-weight:800; text-transform:uppercase; color:var(--muted); }
+.op-table td { padding:9px 10px; border-bottom:1px solid var(--border); font-size:11px; vertical-align:top; }
+.op-obj-cell { border-left:3px solid var(--em); padding-left:8px; }
+.op-init-cell { border-left:3px solid var(--blue); padding-left:8px; }
+.op-name { font-weight:800; font-size:12px; }
+.op-sub { font-size:10px; color:var(--muted); margin-top:2px; }
+.op-pill { display:inline-flex; border-radius:99px; padding:4px 8px; font-size:10px; font-weight:800; }
+.op-ok{background:var(--em-s);color:var(--em)}.op-mid{background:var(--amber-s);color:var(--amber)}.op-bad{background:var(--rose-s);color:var(--rose)}.op-info{background:var(--blue-s);color:var(--blue)}
+
+/* highlight pulse for active tab */
+.highlight-tab {
+  animation: tab-glow .8s ease 3;
+}
+@keyframes tab-glow {
+  0%,100%{box-shadow:none}
+  50%{box-shadow:0 0 0 3px rgba(13,107,88,.4)}
+}
+
+/* SECTION TITLE */
+.section-title-bar {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:12px 16px; margin-bottom:12px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+
+/* FADE OVERLAY for transitions */
+#fadeOverlay {
+  position:absolute; inset:0; background:#0f1117;
+  opacity:0; pointer-events:none;
+  transition:opacity .25s ease;
+  z-index:200;
+}
+#fadeOverlay.fading { opacity:1; pointer-events:all; }
+
+/* feature label overlay */
+.feature-label {
+  position:absolute; top:10px; left:50%; transform:translateX(-50%);
+  background:rgba(13,107,88,.95); color:#fff;
+  border-radius:99px; padding:6px 16px;
+  font-size:12px; font-weight:800; letter-spacing:.03em;
+  pointer-events:none; z-index:50;
+  animation: label-in .3s ease;
+  white-space:nowrap;
+}
+@keyframes label-in { from{opacity:0;transform:translateX(-50%) translateY(-6px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+</style>
+</head>
+<body>
+
+<div id="demoShell">
+  <!-- Chrome bar -->
+  <div class="demo-chrome">
+    <div class="demo-chrome-dots">
+      <div class="demo-chrome-dot dot-red"></div>
+      <div class="demo-chrome-dot dot-yellow"></div>
+      <div class="demo-chrome-dot dot-green"></div>
+    </div>
+    <div class="demo-chrome-url" id="chromeUrl">app.ximpler.io/edge/v5.7</div>
+    <div class="demo-chrome-right">
+      <span class="demo-badge-live">● DEMO</span>
+    </div>
+  </div>
+
+  <!-- Screen -->
+  <div class="demo-screen">
+    <div id="fadeOverlay"></div>
+    <div id="annotationLayer"></div>
+    <div id="scene"></div>
+  </div>
+
+  <!-- Progress -->
+  <div class="demo-progress">
+    <div class="demo-progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- HUD -->
+  <div class="demo-hud">
+    <div>
+      <div class="demo-tab-label">Vista actual: <span class="demo-tab-name" id="currentTabName">Intro</span></div>
+    </div>
+    <div class="demo-controls">
+      <button class="demo-btn" id="prevBtn">◀ Anterior</button>
+      <span id="slideCounter">1 / 14</span>
+      <button class="demo-btn primary" id="nextBtn">Siguiente ▶</button>
+      <button class="demo-btn" id="playBtn">⏸ Pausa</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const OBJECTIVES = [
+  {name:"Incrementar rentabilidad operativa nacional",leader:"Dir. General",igee:71,status:"activo",type:"resultado",gapRisk:"Medio",kpis:[{name:"Margen operativo",cur:17.2,target:18.5,unit:"%"},{name:"Desviación presupuestal",cur:5.8,target:4,unit:"%"}],initiatives:[{name:"Comité rentabilidad por unidad",status:"En progreso",prog:67},{name:"Tablero costo-beneficio iniciativas",status:"En progreso",prog:25},{name:"Revisión contratos y gastos",status:"Pausada",prog:0}]},
+  {name:"Reducir tiempos de entrega",leader:"Ricardo Valdez",igee:64.4,status:"activo",type:"impulsor",gapRisk:"Alto",kpis:[{name:"Entregas a tiempo",cur:88,target:94,unit:"%"},{name:"Ciclo promedio de entrega",cur:4.6,target:3.5,unit:"días"}],initiatives:[{name:"Mapa flujo pedido-entrega con SLA",status:"En progreso",prog:25},{name:"Alertas pedidos en riesgo",status:"Pausada",prog:0},{name:"Mesa diaria desbloqueo logístico",status:"Terminada",prog:100}]},
+  {name:"Mejorar disponibilidad de inventario",leader:"Héctor Molina",igee:67.1,status:"activo",type:"habilitador",gapRisk:"Medio",kpis:[{name:"Fill rate productos críticos",cur:91,target:96,unit:"%"},{name:"Días sin stock crítico",cur:4,target:2,unit:"días"}],initiatives:[{name:"Clasificación ABC productos críticos",status:"Pausada",prog:0},{name:"Rutina S&OP mensual",status:"Terminada",prog:100},{name:"Semáforo cobertura por almacén",status:"Pendiente",prog:0}]},
+  {name:"Acelerar cobranza y cartera vencida",leader:"Mariana Torres",igee:67.5,status:"activo",type:"resultado",gapRisk:"Alto",kpis:[{name:"DSO días cobranza",cur:51,target:42,unit:"días"},{name:"Cartera vencida/ventas",cur:11,target:8,unit:"%"}],initiatives:[{name:"Tablero cartera por antigüedad",status:"Terminada",prog:100},{name:"Playbook negociación por segmento",status:"Pendiente",prog:0},{name:"Ritual semanal comercial-finanzas",status:"Terminada",prog:100}]},
+  {name:"Elevar satisfacción del cliente",leader:"Paola Cervantes",igee:61.9,status:"activo",type:"cliente",gapRisk:"Medio",kpis:[{name:"NPS clientes clave",cur:54,target:62,unit:"pts"},{name:"Retención clientes estratégicos",cur:88,target:91,unit:"%"}],initiatives:[{name:"Voz del cliente post-entrega",status:"Pendiente",prog:0},{name:"Célula resolución incidencias",status:"Terminada",prog:100},{name:"Plan retención top 30 clientes",status:"En progreso",prog:33}]},
+  {name:"Fortalecer disciplina de ejecución",leader:"Dir. General",igee:60.2,status:"activo",type:"habilitador",gapRisk:"Crítico",kpis:[{name:"Cumplimiento acciones comprometidas",cur:71,target:90,unit:"%"},{name:"Acuerdos vencidos sin cierre",cur:17,target:8,unit:"%"}],initiatives:[{name:"Comité semanal de ejecución EDGE",status:"Terminada",prog:100},{name:"Tablero compromisos semáforo",status:"En progreso",prog:33},{name:"Reglas de cierre con evidencia",status:"En progreso",prog:0}]},
+  {name:"Digitalizar procesos internos",leader:"Sofía Navarro",igee:56.6,status:"activo",type:"habilitador",gapRisk:"Alto",kpis:[{name:"Procesos críticos digitalizados",cur:7,target:12,unit:"proc"},{name:"Adopción activa usuarios",cur:64,target:85,unit:"%"}],initiatives:[{name:"Mapa procesos para digitalización",status:"En progreso",prog:33},{name:"Tableros por área piloto",status:"En progreso",prog:0},{name:"Capacitación por rol y caso de uso",status:"En progreso",prog:50}]},
+  {name:"Optimizar costos logísticos",leader:"Ricardo Valdez",igee:67.7,status:"activo",type:"impulsor",gapRisk:"Medio",kpis:[{name:"Costo logístico por entrega",cur:168,target:145,unit:"MXN"},{name:"Ocupación promedio unidades",cur:76,target:82,unit:"%"}],initiatives:[{name:"Modelo consolidación por zona",status:"En progreso",prog:0},{name:"Reglas ocupación mínima por salida",status:"En progreso",prog:50},{name:"Dashboard costo por ruta",status:"En progreso",prog:67}]},
+  {name:"Desarrollar talento operativo",leader:"Ana Paula Duarte",igee:55,status:"activo",type:"habilitador",gapRisk:"Alto",kpis:[{name:"Cobertura formación líderes medio",cur:57,target:88,unit:"%"},{name:"Evaluación competencias críticas",cur:73,target:82,unit:"pts"}],initiatives:[{name:"Matriz competencias por rol",status:"En progreso",prog:50},{name:"Academia liderazgo operativo",status:"En progreso",prog:67},{name:"Evaluación 30-60-90 práctica",status:"En progreso",prog:50}]},
+  {name:"Expandir ventas cuentas clave",leader:"Carlos Ibarra",igee:60.1,status:"activo",type:"resultado",gapRisk:"Medio",kpis:[{name:"Crecimiento ventas cuentas clave",cur:15,target:22,unit:"%"},{name:"Conversión oportunidades",cur:24,target:31,unit:"%"}],initiatives:[{name:"Plan de cuenta top 25 clientes",status:"En progreso",prog:67},{name:"Pipeline estratégico etapas",status:"En progreso",prog:50},{name:"Validación operativa previa propuesta",status:"En progreso",prog:25}]}
+];
+
+function igeeColor(v){ return v>=75?'green':v>=51?'amber':'rose'; }
+function statusBadge(s){ const map={activo:'b-green',en_riesgo:'b-red',pausado:'b-gray',cumplido:'b-blue',Terminada:'b-green',Pausada:'b-gray','En progreso':'b-blue',Pendiente:'b-gray',Crítico:'b-red',Alto:'b-red',Medio:'b-yellow',Bajo:'b-green'}; return map[s]||'b-gray'; }
+function initStatusPill(s){ const map={'En progreso':'op-info',Terminada:'op-ok',Pausada:'op-bad',Pendiente:'op-bad'};return map[s]||'op-mid'; }
+
+// KPI progress %
+function kpiProgress(k){
+  if(k.target===k.cur) return 100;
+  // For "reducir" type, check if lower is better
+  const reducir = k.unit==='días'||k.name.includes('Desviación')||k.name.includes('Cartera')||k.name.includes('vencida');
+  if(reducir){
+    // lower is better
+    const range = k.cur - k.target; // how far to go
+    if(range<=0) return 100;
+    const initial = k.cur + range; // assume started ~2x above target
+    return Math.round(Math.min(100, Math.max(0, 100 - (range/(initial-k.target))*100)));
+  }
+  if(k.target===0) return 100;
+  return Math.round(Math.min(100, (k.cur/k.target)*100));
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// SLIDES DEFINITION
+// ─────────────────────────────────────────────────────────────────────
+const TABS = ['Objetivos','Tablero KPIs','Tablero Operativo','Mapeo','Alineación','Impacto','Brechas','TOM','Beneficios','Alertas','Comité','Minutas'];
+
+function summaryStrip(){
+  const avgIgee = Math.round(OBJECTIVES.reduce((a,o)=>a+o.igee,0)/OBJECTIVES.length);
+  return `<div class="summary-strip">
+    <div class="sc"><div class="sc-label">Objetivos</div><div class="sc-val">10</div><div class="sc-note">Activos</div></div>
+    <div class="sc"><div class="sc-label">IGEE Prom</div><div class="sc-val" style="color:var(--amber)">${avgIgee}%</div><div class="sc-note">Semáforo amarillo</div></div>
+    <div class="sc"><div class="sc-label">KPIs</div><div class="sc-val">20</div><div class="sc-note">Monitoreados</div></div>
+    <div class="sc"><div class="sc-label">Iniciativas</div><div class="sc-val">40</div><div class="sc-note">En ejecución</div></div>
+    <div class="sc"><div class="sc-label">Alertas</div><div class="sc-val" style="color:var(--rose)">5</div><div class="sc-note">Críticas</div></div>
+    <div class="sc"><div class="sc-label">Comité</div><div class="sc-val">8</div><div class="sc-note">Temas agenda</div></div>
+    <div class="sc"><div class="sc-label">Minutas</div><div class="sc-val">1</div><div class="sc-note">Actas activas</div></div>
+  </div>`;
+}
+
+function navTabs(active){
+  return `<div class="nav-tabs">${TABS.map((t,i)=>`<button class="nav-tab ${t===active?'active':''}">${t}</button>`).join('')}</div>`;
+}
+
+function makeWorkspaceWrap(activeTab, innerContent, featureLabel=''){
+  return `<div class="page" style="padding-top:14px">
+    <div class="topbar">
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">← Volver · <strong style="color:var(--text)">Caso de Estudio Mirage México</strong></div>
+        <h1 style="font-size:20px">Planeación Estratégica EDGE 2026 <span style="font-weight:400;color:var(--muted);font-size:16px">v5.7</span></h1>
+        <p style="font-size:11px;color:var(--muted);margin-top:2px">Nacional · Mirage México · Comité Ejecutivo EDGE</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm">📋 Exportar Comité</button>
+        <button class="btn btn-primary btn-sm">+ Nuevo Objetivo</button>
+      </div>
+    </div>
+    ${summaryStrip()}
+    ${navTabs(activeTab)}
+    ${featureLabel?`<div class="feature-label">${featureLabel}</div>`:''}
+    ${innerContent}
+  </div>`;
+}
+
+// SLIDE BUILDERS
+const slides = [
+
+// 0 - INTRO
+{
+  name:'Presentación',
+  url:'app.ximpler.io/edge/v5.7',
+  html: `<div class="slide-intro">
+    <div class="intro-logo">Ximpler<span> EDGE</span> <span style="font-size:24px;color:#60e0c0">v5.7</span></div>
+    <div class="intro-subtitle">Copiloto Estratégico · Gestión de Planeación Multinivel</div>
+    <div class="intro-pills">
+      <div class="intro-pill">📊 12 Pestañas especializadas</div>
+      <div class="intro-pill">🎯 Objetivos + KPIs + Iniciativas</div>
+      <div class="intro-pill">🔗 Mapeo de relaciones</div>
+      <div class="intro-pill">🚨 Alertas ejecutivas</div>
+      <div class="intro-pill">📋 Comité + Minutas</div>
+      <div class="intro-pill">💾 JSON importable/exportable</div>
+    </div>
+    <div class="intro-desc">
+      Demo interactivo con datos reales de <strong style="color:#60e0c0">Mirage México</strong> —
+      10 objetivos estratégicos, 20 KPIs, 40 iniciativas y cascadas de acciones tácticas.
+      Observa cada módulo en acción.
+    </div>
+    <div style="margin-top:28px;font-size:12px;color:#4a6a60">Presiona ▶ para iniciar o usa los controles abajo</div>
+  </div>`,
+  annotation: { x:'50%', y:'78%', text:'<em>10 objetivos · 20 KPIs · 40 iniciativas</em> cargadas desde JSON real de Mirage México' }
+},
+
+// 1 - LISTA DE PLANEACIONES
+{
+  name:'Lista de Planeaciones',
+  url:'app.ximpler.io/edge/v5.7 — Inicio',
+  html: `<div class="page">
+    <div class="topbar">
+      <div><h1>Ximpler EDGE <span style="font-weight:400;color:var(--muted);font-size:18px">v5.7</span></h1>
+        <p class="subtitle" style="font-size:12px;color:var(--muted);margin-top:3px">Copiloto estratégico · Semáforo: verde ≥75% · amarillo 51–74% · rojo ≤50%</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm">Exportar JSON</button>
+        <button class="btn btn-secondary btn-sm">Importar JSON</button>
+        <button class="btn btn-primary btn-sm">+ Nueva Planeación</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface2);display:grid;grid-template-columns:1fr 180px 180px;gap:8px">
+        <input class="input" style="border:1px solid var(--border2);border-radius:8px;padding:7px 10px;font-size:12px" placeholder="Buscar planeación…" value="">
+        <select style="border:1px solid var(--border2);border-radius:8px;padding:7px 10px;font-size:12px;background:var(--surface)"><option>Activas</option></select>
+        <select style="border:1px solid var(--border2);border-radius:8px;padding:7px 10px;font-size:12px;background:var(--surface)"><option>Más recientes</option></select>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:16px">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)">
+          <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;margin-bottom:8px">
+            <div style="font-size:16px;font-weight:800">Caso de Estudio Mirage México · EDGE 2026</div>
+            <span class="badge b-green">Activa</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Nacional · Mirage México · Comité Ejecutivo EDGE</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="badge b-yellow">IGEE 64%</span>
+            <span class="badge b-gray">10 Objetivos</span>
+            <span class="badge b-blue">40 Iniciativas</span>
+            <span class="badge b-red">5 Alertas</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted)">Ene 2026 → Dic 2026 · Mensual · Dir. General Mirage México</div>
+          <div style="margin-top:10px;display:flex;gap:6px">
+            <button class="btn btn-primary btn-sm">Abrir Workspace →</button>
+            <button class="btn btn-secondary btn-sm">Editar</button>
+          </div>
+        </div>
+        <div style="background:var(--surface2);border:2px dashed var(--border2);border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--muted)">
+          <div style="font-size:32px">＋</div>
+          <div style="font-size:12px;font-weight:700">Nueva planeación</div>
+          <div style="font-size:11px;text-align:center">Define visión, periodo y gobierno estratégico</div>
+        </div>
+      </div>
+    </div>
+  </div>`,
+  annotation:{ x:'60%', y:'42%', text:'La planeación importada desde <em>JSON</em> aparece lista con IGEE calculado y alertas activas' }
+},
+
+// 2 - OBJETIVOS
+{
+  name:'Objetivos',
+  url:'app.ximpler.io/edge/workspace/objetivos',
+  html: makeWorkspaceWrap('Objetivos', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <table style="width:100%;border-collapse:collapse">
+      <thead><tr style="background:var(--surface2)">
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);text-align:left">Objetivo</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">IGEE</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Tipo</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Líder</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Riesgo Gap</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Acciones</th>
+      </tr></thead>
+      <tbody>
+        ${OBJECTIVES.slice(0,6).map((o,i)=>`
+        <tr style="border-bottom:1px solid var(--border);cursor:pointer" class="${i===1?'cascade-open-row':''}">
+          <td style="padding:9px 10px">
+            <div style="display:flex;align-items:flex-start;gap:6px">
+              <button style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;padding-top:1px">${i===1?'▼':'▶'}</button>
+              <div>
+                <div style="font-weight:800;font-size:12px;color:var(--em);cursor:pointer">${o.name}</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px">${o.leader} · ${o.kpis.length} KPIs · ${o.initiatives.length} iniciativas</div>
+              </div>
+            </div>
+          </td>
+          <td style="padding:9px 10px;text-align:center">
+            <span class="igee-pill igee-${igeeColor(o.igee)}">${o.igee}%</span>
+          </td>
+          <td style="padding:9px 10px;text-align:center">
+            <span class="badge b-gray" style="font-size:9px">${o.type}</span>
+          </td>
+          <td style="padding:9px 10px;font-size:11px;color:var(--text2)">${o.leader}</td>
+          <td style="padding:9px 10px;text-align:center">
+            <span class="badge ${statusBadge(o.gapRisk)}">${o.gapRisk}</span>
+          </td>
+          <td style="padding:9px 10px">
+            <div style="display:flex;gap:4px">
+              <button class="btn btn-secondary btn-sm" style="font-size:10px">Ver</button>
+              <button class="btn btn-secondary btn-sm" style="font-size:10px">Editar</button>
+            </div>
+          </td>
+        </tr>
+        ${i===1?`<tr><td colspan="6" style="padding:0">
+          <div class="cascade-zone">
+            <div class="cascade-header">
+              <span style="font-size:13px">▼</span>
+              <span class="cascade-title">🔽 Iniciativas — Reducir tiempos de entrega</span>
+              <span class="badge b-blue" style="margin-left:auto">3 iniciativas</span>
+            </div>
+            ${o.initiatives.map(ini=>`
+            <div class="init-row">
+              <div><div class="init-name">${ini.name}</div></div>
+              <div><span class="badge ${statusBadge(ini.status)}" style="font-size:10px">${ini.status}</span></div>
+              <div><div style="display:flex;align-items:center;gap:6px"><div class="mini-prog-bar" style="width:80px"><div class="mini-prog-fill" style="width:${ini.prog}%"></div></div><span style="font-size:10px;font-weight:700">${ini.prog}%</span></div></div>
+              <div style="display:flex;gap:4px"><button class="btn btn-secondary btn-sm" style="font-size:10px">Acciones</button></div>
+            </div>`).join('')}
+          </div>
+        </td></tr>`:''}
+        `).join('')}
+      </tbody>
+    </table>
+  </div>`, '🎯 Objetivos con cascada de iniciativas expandida'),
+  annotation:{ x:'65%', y:'55%', text:'<em>Cascada expandida:</em> al hacer clic en ▶ se despliegan las iniciativas y acciones del objetivo' }
+},
+
+// 3 - KPI TABLERO
+{
+  name:'Tablero KPIs',
+  url:'app.ximpler.io/edge/workspace/kpi',
+  html: makeWorkspaceWrap('Tablero KPIs', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <table class="kpi-table">
+      <thead><tr>
+        <th style="text-align:left;min-width:220px">Objetivo / KPI</th>
+        <th>Inicial</th><th>Actual</th><th>Meta</th>
+        <th>Progreso</th><th>IGEE</th><th>Estado</th><th>Acción</th>
+      </tr></thead>
+      <tbody>
+        ${OBJECTIVES.slice(0,8).map(o=>o.kpis.map((k,ki)=>{
+          const pct = Math.round(Math.min(100, (k.cur/k.target)*100));
+          const col = pct>=75?'green':pct>=51?'amber':'rose';
+          return `<tr style="border-bottom:1px solid var(--border)">
+            ${ki===0?`<td rowspan="${o.kpis.length}" style="padding:9px 10px;vertical-align:top;background:var(--surface2)">
+              <div style="font-weight:800;font-size:12px;color:var(--em)">${o.name}</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:2px">${o.leader}</div>
+              <div style="margin-top:6px"><span class="igee-pill igee-${igeeColor(o.igee)}">${o.igee}%</span></div>
+            </td>`:''}
+            <td style="padding:9px 10px">
+              <div class="kpi-name">${k.name}</div>
+            </td>
+            <td style="padding:9px 10px;font-size:12px;color:var(--muted)">${k.cur}</td>
+            <td style="padding:9px 10px;font-size:13px;font-weight:800;color:var(--blue)">${k.cur} ${k.unit}</td>
+            <td style="padding:9px 10px;font-size:12px;font-weight:700">${k.target} ${k.unit}</td>
+            <td style="padding:9px 10px">
+              <div class="gauge-mini">
+                <div class="gauge-bar"><div class="gauge-fill ${col}" style="width:${pct}%"></div></div>
+                <span style="font-size:10px;font-weight:800">${pct}%</span>
+              </div>
+            </td>
+            <td style="padding:9px 10px;text-align:center">
+              <span class="igee-pill igee-${igeeColor(o.igee)}">${o.igee}%</span>
+            </td>
+            <td style="padding:9px 10px">
+              <span class="badge b-${col==='green'?'green':col==='amber'?'yellow':'red'}">${col==='green'?'✓ En meta':col==='amber'?'⚠ Riesgo':'✕ Crítico'}</span>
+            </td>
+            <td style="padding:9px 10px">
+              <button class="btn btn-primary btn-sm" style="font-size:10px">↑ Actualizar</button>
+            </td>
+          </tr>`;
+        }).join('')).join('')}
+      </tbody>
+    </table>
+  </div>`, '📊 Tablero de KPIs con semáforo IGEE unificado'),
+  annotation:{ x:'20%', y:'60%', text:'Actualización rápida de KPI: ingresa el nuevo valor y el IGEE se recalcula automáticamente' }
+},
+
+// 4 - OPERATIVO
+{
+  name:'Tablero Operativo',
+  url:'app.ximpler.io/edge/workspace/operativo',
+  html: makeWorkspaceWrap('Tablero Operativo', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <div style="padding:8px 0 10px">
+      <input style="width:100%;border:1px solid var(--border2);border-radius:12px;padding:10px 14px;font-size:12px;font-family:var(--font)" placeholder="🔍  Buscar iniciativa, objetivo o responsable…" value="">
+    </div>
+    <table class="op-table">
+      <thead><tr>
+        <th style="text-align:left">Objetivo</th>
+        <th style="text-align:left">Iniciativa</th>
+        <th>Responsable</th><th>Estado</th><th>Avance</th><th>Vence</th><th>Acciones</th>
+      </tr></thead>
+      <tbody>
+        ${OBJECTIVES.slice(0,5).map(o=>o.initiatives.slice(0,2).map((ini,ii)=>`
+        <tr style="border-bottom:1px solid var(--border)">
+          ${ii===0?`<td rowspan="${Math.min(2,o.initiatives.length)}" style="padding:9px 10px;vertical-align:top">
+            <div class="op-obj-cell">
+              <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);letter-spacing:.05em">Objetivo</div>
+              <div class="op-name">${o.name}</div>
+              <div class="op-sub">${o.leader}</div>
+            </div>
+          </td>`:''}
+          <td style="padding:9px 10px">
+            <div class="op-init-cell">
+              <div class="op-name">${ini.name}</div>
+            </div>
+          </td>
+          <td style="padding:9px 10px;font-size:11px">${o.leader}</td>
+          <td style="padding:9px 10px"><span class="op-pill ${initStatusPill(ini.status)}">${ini.status}</span></td>
+          <td style="padding:9px 10px">
+            <div style="display:flex;align-items:center;gap:6px">
+              <div style="width:70px;height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div style="height:100%;background:var(--em-l);border-radius:99px;width:${ini.prog}%"></div></div>
+              <span style="font-size:10px;font-weight:800">${ini.prog}%</span>
+            </div>
+          </td>
+          <td style="padding:9px 10px;font-size:10px;color:var(--muted)">May 2026</td>
+          <td style="padding:9px 10px"><button class="btn btn-secondary btn-sm" style="font-size:10px">+ Acción</button></td>
+        </tr>`).join('')).join('')}
+      </tbody>
+    </table>
+  </div>`, '⚙️ Tablero operativo con búsqueda en tiempo real'),
+  annotation:{ x:'72%', y:'35%', text:'Cada iniciativa muestra avance calculado por sus <em>acciones tácticas</em> con responsable y fecha' }
+},
+
+// 5 - MAPEO
+{
+  name:'Mapeo',
+  url:'app.ximpler.io/edge/workspace/mapa',
+  html: makeWorkspaceWrap('Mapeo', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <div class="section-title-bar">
+      <div><h2 style="font-size:15px">Mapa Estratégico — Mirage México 2026</h2><p style="font-size:11px;color:var(--muted);margin-top:2px">Nodos por perspectiva con relaciones de impacto, habilitación y dependencia</p></div>
+      <div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm">+ Relación</button></div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:var(--em);margin-bottom:8px;display:flex;align-items:center;gap:8px">
+        🎯 Resultados Estratégicos
+        <span style="font-size:10px;color:var(--muted);font-weight:600;text-transform:none">Impacto directo en resultados del negocio</span>
+      </div>
+      <div class="map-node-grid">
+        ${OBJECTIVES.filter(o=>o.type==='resultado').map(o=>`
+        <div class="map-node">
+          <div class="map-node-title">${o.name}</div>
+          <div class="map-node-meta">${o.leader} · ${o.kpis.length} KPIs</div>
+          <div class="map-node-pills">
+            <span class="badge b-${igeeColor(o.igee)==='green'?'green':igeeColor(o.igee)==='amber'?'yellow':'red'}">${o.igee}% IGEE</span>
+            <span class="badge b-gray" style="font-size:9px">${o.initiatives.length} iniciativas</span>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:var(--blue);margin-bottom:8px">⚡ Impulsores / Operación</div>
+      <div class="map-node-grid">
+        ${OBJECTIVES.filter(o=>o.type==='impulsor').map(o=>`
+        <div class="map-node blue">
+          <div class="map-node-title">${o.name}</div>
+          <div class="map-node-meta">${o.leader}</div>
+          <div class="map-node-pills">
+            <span class="badge b-${igeeColor(o.igee)==='green'?'green':igeeColor(o.igee)==='amber'?'yellow':'red'}">${o.igee}% IGEE</span>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div>
+      <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:var(--violet);margin-bottom:8px">🔧 Habilitadores / Capacidades</div>
+      <div class="map-node-grid">
+        ${OBJECTIVES.filter(o=>o.type==='habilitador'||o.type==='cliente').slice(0,3).map(o=>`
+        <div class="map-node violet">
+          <div class="map-node-title">${o.name}</div>
+          <div class="map-node-meta">${o.leader}</div>
+          <div class="map-node-pills">
+            <span class="badge b-${igeeColor(o.igee)==='green'?'green':igeeColor(o.igee)==='amber'?'yellow':'red'}">${o.igee}% IGEE</span>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`, '🗺️ Mapa estratégico por perspectiva'),
+  annotation:{ x:'15%', y:'45%', text:'<em>3 capas:</em> Resultados → Impulsores → Habilitadores. Con relaciones de dependencia entre nodos' }
+},
+
+// 6 - ALINEACION
+{
+  name:'Alineación',
+  url:'app.ximpler.io/edge/workspace/alineacion',
+  html: makeWorkspaceWrap('Alineación', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <div class="section-title-bar">
+      <div><h2 style="font-size:15px">Alineación Estratégica</h2><p style="font-size:11px;color:var(--muted)">Score compuesto: presupuesto, procesos, estructura e indicadores</p></div>
+    </div>
+    <table style="width:100%;border-collapse:collapse">
+      <thead><tr style="background:var(--surface2)">
+        <th style="padding:9px 10px;text-align:left;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Objetivo</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Presupuesto</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Procesos</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Estructura</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Indicadores</th>
+        <th style="padding:9px 10px;font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted)">Score global</th>
+      </tr></thead>
+      <tbody>
+        ${OBJECTIVES.slice(0,7).map(o=>{
+          const levels=['Bajo','Medio','Alto'];
+          const scores={Bajo:33,Medio:67,Alto:100};
+          const bud=o.igee>65?'Alto':o.igee>55?'Medio':'Bajo';
+          const proc=o.igee>68?'Alto':o.igee>58?'Medio':'Bajo';
+          const struc=o.igee>70?'Alto':o.igee>60?'Medio':'Bajo';
+          const ind=o.igee>65?'Alto':o.igee>55?'Medio':'Bajo';
+          const global=Math.round((scores[bud]+scores[proc]+scores[struc]+scores[ind])/4);
+          const glCol=global>=67?'high':global>=50?'mid':'low';
+          return `<tr style="border-bottom:1px solid var(--border)">
+            <td style="padding:9px 10px"><div style="font-weight:800;font-size:12px">${o.name}</div><div style="font-size:10px;color:var(--muted)">${o.leader}</div></td>
+            <td style="padding:9px 10px;text-align:center"><span class="align-score align-${bud==='Alto'?'high':bud==='Medio'?'mid':'low'}">${bud}</span></td>
+            <td style="padding:9px 10px;text-align:center"><span class="align-score align-${proc==='Alto'?'high':proc==='Medio'?'mid':'low'}">${proc}</span></td>
+            <td style="padding:9px 10px;text-align:center"><span class="align-score align-${struc==='Alto'?'high':struc==='Medio'?'mid':'low'}">${struc}</span></td>
+            <td style="padding:9px 10px;text-align:center"><span class="align-score align-${ind==='Alto'?'high':ind==='Medio'?'mid':'low'}">${ind}</span></td>
+            <td style="padding:9px 10px;text-align:center"><span class="igee-pill igee-${glCol==='high'?'green':glCol==='mid'?'amber':'rose'}">${global}%</span></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  </div>`, '🔗 Score de alineación estratégica multidimensional'),
+  annotation:{ x:'78%', y:'30%', text:'<em>4 dimensiones</em> de alineación: presupuesto, procesos, estructura e indicadores detectan brechas sistémicas' }
+},
+
+// 7 - IMPACTO
+{
+  name:'Impacto',
+  url:'app.ximpler.io/edge/workspace/impacto',
+  html: makeWorkspaceWrap('Impacto', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    ${OBJECTIVES.slice(0,3).map(o=>`
+    <div class="impact-obj">
+      <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start">
+        <div>
+          <div class="impact-obj-title">${o.name}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">${o.leader} · ${o.kpis.length} KPIs</div>
+        </div>
+        <span class="igee-pill igee-${igeeColor(o.igee)}">${o.igee}% IGEE</span>
+      </div>
+      <div class="impact-pills">
+        ${o.initiatives.map(i=>`<span class="impact-pill ${i.status==='Terminada'?'ok':i.status==='En progreso'?'warn':'bad'}">${i.name.substring(0,28)}…</span>`).join('')}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">
+        ${o.kpis.map(k=>{
+          const pct=Math.round(Math.min(100,(k.cur/k.target)*100));
+          return `<div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface2)">
+            <div style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:3px">${k.name}</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="flex:1;height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div style="height:100%;background:${pct>=75?'var(--em-l)':pct>=51?'var(--amber)':'var(--rose)'};border-radius:99px;width:${pct}%"></div></div>
+              <span style="font-size:11px;font-weight:800">${k.cur}/${k.target} ${k.unit}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`).join('')}
+  </div>`, '💥 Vista de impacto por objetivo con KPIs embebidos'),
+  annotation:{ x:'70%', y:'25%', text:'Cada objetivo muestra sus <em>iniciativas por estado</em> y el progreso de KPIs en tarjetas compactas' }
+},
+
+// 8 - BRECHAS
+{
+  name:'Brechas',
+  url:'app.ximpler.io/edge/workspace/brechas',
+  html: makeWorkspaceWrap('Brechas', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <div class="section-title-bar">
+      <div><h2 style="font-size:15px">Análisis de Brechas Estratégicas</h2><p style="font-size:11px;color:var(--muted)">Estado actual vs estado objetivo · Gap y riesgo de ruptura</p></div>
+    </div>
+    ${OBJECTIVES.slice(0,4).map(o=>`
+    <div class="brecha-card">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">
+        <div>
+          <div class="brecha-obj">${o.name}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">${o.leader}</div>
+        </div>
+        <span class="badge ${statusBadge(o.gapRisk)}">Gap ${o.gapRisk}</span>
+      </div>
+      <div class="brecha-grid">
+        <div class="brecha-box">
+          <div class="brecha-box-label">Estado Actual</div>
+          <div class="brecha-box-value">${o.kpis[0].name}: <strong>${o.kpis[0].cur} ${o.kpis[0].unit}</strong> (${Math.round(o.kpis[0].cur/o.kpis[0].target*100)}% de meta)</div>
+        </div>
+        <div class="brecha-box">
+          <div class="brecha-box-label">Estado Objetivo</div>
+          <div class="brecha-box-value">${o.kpis[0].name}: <strong>${o.kpis[0].target} ${o.kpis[0].unit}</strong> — Meta 2026</div>
+        </div>
+        <div class="brecha-box" style="border-left:3px solid var(--violet)">
+          <div class="brecha-box-label">Brecha identificada</div>
+          <div class="brecha-box-value">Δ ${Math.abs(o.kpis[0].target - o.kpis[0].cur).toFixed(1)} ${o.kpis[0].unit} pendientes de cerrar</div>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`, '⚠️ Análisis gap: estado actual vs objetivo + riesgo de ruptura'),
+  annotation:{ x:'75%', y:'40%', text:'Las brechas se calculan automáticamente de los <em>KPIs capturados</em>. El riesgo de gap se clasifica por severidad' }
+},
+
+// 9 - TOM
+{
+  name:'TOM',
+  url:'app.ximpler.io/edge/workspace/tom',
+  html: makeWorkspaceWrap('TOM', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <div class="section-title-bar">
+      <div><h2 style="font-size:15px">TOM — Modelo Operativo Objetivo</h2><p style="font-size:11px;color:var(--muted)">Proceso end-to-end · Capacidades · Tecnología · Gobernanza</p></div>
+    </div>
+    ${OBJECTIVES.slice(0,3).map(o=>`
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface2);display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:800;font-size:14px">${o.name}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">${o.leader} · Tipo: Central</div>
+        </div>
+        <span class="igee-pill igee-${igeeColor(o.igee)}">${o.igee}%</span>
+      </div>
+      <div class="tom-grid" style="padding:12px 14px">
+        <div class="tom-component">
+          <div class="tom-label">Proceso End-to-End</div>
+          <div class="tom-value" style="font-size:11px">Flujo de ${o.name.toLowerCase().split(' ').slice(0,3).join(' ')}… con SLA por etapa y punto de ruptura definido.</div>
+        </div>
+        <div class="tom-component">
+          <div class="tom-label">Capacidades Requeridas</div>
+          <div class="tom-value" style="font-size:11px">Analítica operativa · Dashboard en tiempo real · Roles end-to-end definidos</div>
+        </div>
+        <div class="tom-component">
+          <div class="tom-label">Tecnología Habilitadora</div>
+          <div class="tom-value" style="font-size:11px">ERP + BI integrado · Ximpler EDGE · Alertas automáticas</div>
+        </div>
+        <div class="tom-component">
+          <div class="tom-label">Gobernanza / Escalamiento</div>
+          <div class="tom-value" style="font-size:11px">Comité semanal · ${o.leader} dueño end-to-end · Escalamiento a Dir. General en <48h</div>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`, '🏗️ Modelo Operativo Objetivo: proceso, capacidades, tecnología y gobernanza'),
+  annotation:{ x:'15%', y:'55%', text:'<em>TOM</em> captura el modelo ideal de operación: proceso E2E, capacidades, tecnología habilitadora y gobernanza' }
+},
+
+// 10 - BENEFICIOS
+{
+  name:'Beneficios',
+  url:'app.ximpler.io/edge/workspace/beneficios',
+  html: makeWorkspaceWrap('Beneficios', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    ${OBJECTIVES.slice(0,3).map(o=>`
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface2)">
+        <div style="font-weight:800;font-size:15px">${o.name}</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px">
+          <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff">
+            <div style="font-size:9px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:3px">Iniciativas</div>
+            <div style="font-size:18px;font-weight:800">${o.initiatives.length}</div>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff">
+            <div style="font-size:9px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:3px">Terminadas</div>
+            <div style="font-size:18px;font-weight:800;color:var(--em)">${o.initiatives.filter(i=>i.status==='Terminada').length}</div>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff">
+            <div style="font-size:9px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:3px">En progreso</div>
+            <div style="font-size:18px;font-weight:800;color:var(--amber)">${o.initiatives.filter(i=>i.status==='En progreso').length}</div>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff">
+            <div style="font-size:9px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:3px">IGEE</div>
+            <div style="font-size:18px;font-weight:800;color:var(--blue)">${o.igee}%</div>
+          </div>
+        </div>
+      </div>
+      <table class="benefit-table">
+        <thead><tr><th>Iniciativa</th><th>Estado</th><th>Beneficio esperado</th><th>Realización</th><th>Uso presupuestal</th></tr></thead>
+        <tbody>
+          ${o.initiatives.map(ini=>`
+          <tr>
+            <td><div style="font-weight:700;font-size:12px">${ini.name}</div></td>
+            <td><span class="badge ${statusBadge(ini.status)}" style="font-size:10px">${ini.status}</span></td>
+            <td style="font-size:11px;color:var(--text2)">Impacto en KPI objetivo ≥10%</td>
+            <td><span style="background:var(--${ini.status==='Terminada'?'em-s';color:var(--em)':ini.prog>0?'amber-s);color:var(--amber)':'slate-s);color:var(--slate)'};padding:3px 8px;border-radius:99px;font-size:10px;font-weight:800">${ini.status==='Terminada'?'Realizado':ini.prog>0?'Parcial':'Pendiente'}</span></td>
+            <td>
+              <div class="use-bar">
+                <div class="use-track"><div class="use-fill ${ini.prog>80?'high':ini.prog>50?'mid':''}" style="width:${ini.prog}%"></div></div>
+                <span style="font-size:10px;font-weight:800">${ini.prog}%</span>
+              </div>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`).join('')}
+  </div>`, '💰 Módulo de beneficios: esperados, realizados y uso presupuestal'),
+  annotation:{ x:'70%', y:'25%', text:'Rastrea <em>beneficio esperado vs realizado</em> por iniciativa y consolida el ROI estratégico del objetivo' }
+},
+
+// 11 - ALERTAS
+{
+  name:'Alertas',
+  url:'app.ximpler.io/edge/workspace/alertas',
+  html: makeWorkspaceWrap('Alertas', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Total alertas</div>
+        <div style="font-size:26px;font-weight:800">8</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Críticas</div>
+        <div style="font-size:26px;font-weight:800;color:var(--rose)">3</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Comité req.</div>
+        <div style="font-size:26px;font-weight:800;color:var(--amber)">2</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Ajuste</div>
+        <div style="font-size:26px;font-weight:800;color:var(--blue)">2</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px">
+        <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Seguimiento</div>
+        <div style="font-size:26px;font-weight:800;color:var(--em)">1</div>
+      </div>
+    </div>
+    <div class="alert-card sev-critical">
+      <div class="alert-head">
+        <div>
+          <div class="alert-title">Acción vencida crítica: Revisión de contratos y gastos no estratégicos</div>
+          <div class="alert-meta">Objetivo: Incrementar rentabilidad · Dir. General · Vencida hace 14 días</div>
+        </div>
+        <span class="badge b-red">🚨 Crítica</span>
+      </div>
+      <div class="alert-body">
+        <div class="alert-panel">
+          <div class="alert-panel-title">Por qué importa</div>
+          <div class="alert-panel-text">Acción sin responsable asignado, vencida. Bloquea cierre de iniciativa de rentabilidad.</div>
+        </div>
+        <div class="alert-panel">
+          <div class="alert-panel-title">Acción requerida</div>
+          <div class="alert-panel-text">Escalar a Dir. General. Asignar responsable en próximo comité.</div>
+        </div>
+      </div>
+    </div>
+    <div class="alert-card sev-committee">
+      <div class="alert-head">
+        <div>
+          <div class="alert-title">KPI en riesgo: Entregas a tiempo — 88% vs meta 94%</div>
+          <div class="alert-meta">Objetivo: Reducir tiempos de entrega · Ricardo Valdez</div>
+        </div>
+        <span class="badge b-yellow">⚠ Comité</span>
+      </div>
+      <div class="alert-body">
+        <div class="alert-panel">
+          <div class="alert-panel-title">Señales detectadas</div>
+          <div class="alert-panel-text">-6 pts de meta · 2 iniciativas pausadas · Sin acciones activas de recuperación</div>
+        </div>
+        <div class="alert-panel">
+          <div class="alert-panel-title">Decisión requerida</div>
+          <div class="alert-panel-text">Reactivar alertas de pedidos en riesgo. Definir SLA por etapa.</div>
+        </div>
+      </div>
+    </div>
+    <div class="alert-card sev-adjust">
+      <div class="alert-head">
+        <div>
+          <div class="alert-title">Adopción digital baja — 64% vs meta 85%</div>
+          <div class="alert-meta">Objetivo: Digitalizar procesos internos · Sofía Navarro</div>
+        </div>
+        <span class="badge b-blue">📋 Ajuste</span>
+      </div>
+    </div>
+  </div>`, '🚨 Panel de alertas ejecutivas con severidad y acción requerida'),
+  annotation:{ x:'15%', y:'62%', text:'Alertas generadas <em>automáticamente</em>: acciones vencidas, KPIs en riesgo y brechas críticas detectadas por el sistema' }
+},
+
+// 12 - COMITE
+{
+  name:'Comité',
+  url:'app.ximpler.io/edge/workspace/comite',
+  html: makeWorkspaceWrap('Comité', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <div style="background:linear-gradient(135deg,var(--em-s),#fff);border:1px solid var(--em-s);border-radius:12px;padding:12px 16px;margin-bottom:12px;display:flex;gap:10px">
+      <div style="width:28px;height:28px;border-radius:50%;background:var(--em);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex-shrink:0">C</div>
+      <div>
+        <div style="font-size:12px;font-weight:800;color:var(--em)">Agenda del Comité Ejecutivo Mirage EDGE</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">8 temas activos · Próxima reunión: Mayo 2026 · Temas auto-generados por alertas y riesgo IGEE</div>
+      </div>
+    </div>
+    <div class="agenda-grid">
+      <div class="agenda-card p-critical">
+        <div class="agenda-type">🚨 Decisión · Crítica</div>
+        <div class="agenda-title">Autorizar reglas de escalamiento para acciones vencidas críticas</div>
+        <div class="decision-box">💡 Decisión requerida: Aprobar protocolo de escalamiento automático con notificación a Dir. General en menos de 48h</div>
+      </div>
+      <div class="agenda-card p-high">
+        <div class="agenda-type">📊 KPI · Alta</div>
+        <div class="agenda-title">Revisar brecha de entregas a tiempo vs meta 94% (actual: 88%)</div>
+        <div style="margin-top:6px;font-size:10px;color:var(--muted)">Ricardo Valdez · 2 iniciativas pausadas sin plan de recuperación</div>
+      </div>
+      <div class="agenda-card p-high">
+        <div class="agenda-type">🚀 Iniciativa · Alta</div>
+        <div class="agenda-title">Aprobar fase 2 de tableros por área piloto — Digitalización</div>
+        <div style="margin-top:6px;font-size:10px;color:var(--muted)">Sofía Navarro · Pendiente validación de adopción mínima</div>
+      </div>
+      <div class="agenda-card p-critical">
+        <div class="agenda-type">🚨 Alerta · Crítica</div>
+        <div class="agenda-title">Resolver cuentas clave sin validación operativa previa</div>
+        <div class="decision-box">💡 Decisión: Definir regla obligatoria de validación operativa pre-propuesta</div>
+      </div>
+      <div class="agenda-card p-medium">
+        <div class="agenda-type">🎯 Objetivo · Media</div>
+        <div class="agenda-title">Revisar redundancias: rutas dinámicas vs tablero de costo por ruta</div>
+        <div style="margin-top:6px;font-size:10px;color:var(--muted)">Ricardo Valdez · Dos iniciativas con mismo KPI impactado detectadas</div>
+      </div>
+      <div class="agenda-card p-critical">
+        <div class="agenda-type">⚡ Alerta · Crítica</div>
+        <div class="agenda-title">Acción vencida: Contratos y gastos no estratégicos sin responsable</div>
+        <div style="margin-top:6px;font-size:10px;color:var(--muted)">Vencida 14 días · Bloquea objetivo de rentabilidad</div>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn btn-secondary btn-sm">+ Agregar tema libre</button>
+      <button class="btn btn-primary btn-sm" style="margin-left:8px">📋 Exportar agenda PDF</button>
+    </div>
+  </div>`, '📋 Agenda del Comité auto-generada por alertas y riesgos'),
+  annotation:{ x:'70%', y:'78%', text:'La agenda <em>se genera sola</em> con los temas de mayor riesgo. Exportable a PDF para el comité directivo' }
+},
+
+// 13 - MINUTAS
+{
+  name:'Minutas',
+  url:'app.ximpler.io/edge/workspace/minutas',
+  html: makeWorkspaceWrap('Minutas', `<div style="overflow:auto;max-height:calc(100vh - 280px)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div><h2 style="font-size:15px">Minutas / Actas de Comité</h2><p style="font-size:11px;color:var(--muted)">Acuerdos tomados → compromisos de seguimiento → próxima agenda</p></div>
+      <button class="btn btn-primary btn-sm">+ Nueva Minuta</button>
+    </div>
+    <div class="minute-card">
+      <div class="minute-head">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div>
+            <div class="minute-title">Comité Ejecutivo Mirage EDGE · 2026-05-02</div>
+            <div class="minute-meta">Comité Directivo · Preside: Dir. General · 5 asistentes</div>
+          </div>
+          <span class="badge b-yellow">Con acuerdos pendientes</span>
+        </div>
+      </div>
+      <div style="padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface2)">
+          <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Resumen de discusión</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.45">Se revisaron avances de KPIs críticos. Rentabilidad y entregas en semáforo amarillo. Digitalización con adopción baja (64%). Se detectaron 3 acciones vencidas sin responsable.</div>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--blue-s)">
+          <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:var(--blue);margin-bottom:4px">Decisiones tomadas</div>
+          <div style="font-size:11px;color:var(--blue);line-height:1.45;font-weight:600">1. Aprobar protocolo de escalamiento · 2. Asignar responsable contratos · 3. Activar fase 2 digitalización · 4. Convocar a Ricardo Valdez para plan de entregas</div>
+        </div>
+      </div>
+      <div style="padding:12px 14px;border-top:1px solid var(--border)">
+        <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Acuerdos generados (3)</div>
+        <div class="agreement-card">
+          <div class="agreement-title">Asignar responsable para revisión de contratos y gastos no estratégicos</div>
+          <div class="agreement-meta">Dir. General · Vence: 15 May 2026 · Estado: Abierto · Regresa a próxima agenda ✓</div>
+        </div>
+        <div class="agreement-card">
+          <div class="agreement-title">Presentar plan de recuperación de entregas a tiempo</div>
+          <div class="agreement-meta">Ricardo Valdez · Vence: 20 May 2026 · Estado: Abierto</div>
+        </div>
+        <div class="agreement-card" style="border-left-color:var(--em)">
+          <div class="agreement-title">Aprobación formal de fase 2 digitalización</div>
+          <div class="agreement-meta">Sofía Navarro · Vence: 30 May 2026 · Estado: En seguimiento</div>
+        </div>
+      </div>
+    </div>
+  </div>`, '📝 Minutas con acuerdos → compromisos → próxima agenda'),
+  annotation:{ x:'72%', y:'28%', text:'Los acuerdos de minuta generan <em>compromisos de seguimiento</em> automáticos y regresan a la próxima agenda del comité' }
+},
+
+// 14 - CIERRE
+{
+  name:'Resumen Features',
+  url:'app.ximpler.io/edge/v5.7 — Feature Summary',
+  html:`<div class="slide-intro" style="background:linear-gradient(135deg,#0d1117 0%,#071a27 50%,#0d1117 100%)">
+    <div class="intro-logo" style="margin-bottom:6px">Ximpler EDGE <span style="color:#60e0c0">v5.7</span></div>
+    <div class="intro-subtitle" style="margin-bottom:20px">Resumen de módulos · Mirage México Demo</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:700px;margin-bottom:24px">
+      ${[
+        ['🎯','Objetivos','Árbol jerárquico con cascada de iniciativas y acciones'],
+        ['📊','Tablero KPIs','IGEE automático · Sparklines · Actualización rápida'],
+        ['⚙️','Operativo','Búsqueda · Progreso por acción · Gestión táctica'],
+        ['🗺️','Mapeo','Nodos por perspectiva y relaciones de impacto'],
+        ['🔗','Alineación','Score 4D: presupuesto, proceso, estructura, indicadores'],
+        ['💥','Impacto','KPI progreso por objetivo con iniciativas clasificadas'],
+        ['⚠️','Brechas','Gap: estado actual vs objetivo con riesgo de ruptura'],
+        ['🏗️','TOM','Modelo operativo: E2E, capacidades, tech, gobernanza'],
+        ['💰','Beneficios','Beneficio esperado vs realizado + uso presupuestal'],
+        ['🚨','Alertas','Auto-generadas: vencidas, KPI riesgo, brechas críticas'],
+        ['📋','Comité','Agenda auto-priorizada + exportación PDF'],
+        ['📝','Minutas','Acuerdos → compromisos → siguiente agenda'],
+      ].map(([icon,name,desc])=>`
+      <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:left">
+        <div style="font-size:18px;margin-bottom:4px">${icon}</div>
+        <div style="font-size:12px;font-weight:800;color:#60e0c0;margin-bottom:2px">${name}</div>
+        <div style="font-size:10px;color:#6a8a80;line-height:1.4">${desc}</div>
+      </div>`).join('')}
+    </div>
+    <div style="font-size:13px;color:#4a8a70;max-width:500px;text-align:center;line-height:1.6">
+      Todo impulsado por un <strong style="color:#60e0c0">JSON importable</strong> — estructura multinivel con normalización automática y semáforo unificado IGEE.
+    </div>
+  </div>`,
+  annotation:{ x:'50%', y:'88%', text:'<em>12 módulos</em> integrados · JSON import/export · Semáforo IGEE automático · Listo para usar' }
+}
+
+];
+
+// ─────────────────────────────────────────────────────────────────────
+// PLAYER ENGINE
+// ─────────────────────────────────────────────────────────────────────
+let currentSlide = 0;
+let isPlaying = true;
+let timer = null;
+const SLIDE_DURATION = 4500;
+
+const scene = document.getElementById('scene');
+const fadeOverlay = document.getElementById('fadeOverlay');
+const annotationLayer = document.getElementById('annotationLayer');
+const progressFill = document.getElementById('progressFill');
+const slideCounter = document.getElementById('slideCounter');
+const currentTabName = document.getElementById('currentTabName');
+const chromeUrl = document.getElementById('chromeUrl');
+const playBtn = document.getElementById('playBtn');
+
+// Create slide elements
+slides.forEach((s,i)=>{
+  const el = document.createElement('div');
+  el.className = 'scene-slide';
+  el.id = `slide-${i}`;
+  el.innerHTML = s.html;
+  scene.appendChild(el);
+});
+
+function showAnnotation(slide){
+  annotationLayer.innerHTML='';
+  if(!slide.annotation) return;
+  const a = slide.annotation;
+  const bubble = document.createElement('div');
+  bubble.className='anno-bubble';
+  bubble.innerHTML = a.text;
+
+  // Parse position
+  let x = parseFloat(a.x);
+  let y = parseFloat(a.y);
+  // Offset so it doesn't go off screen
+  let left = Math.min(75, Math.max(5, x-15));
+  let top = Math.min(85, Math.max(5, y+2));
+
+  bubble.style.left = left+'%';
+  bubble.style.top = top+'%';
+  annotationLayer.appendChild(bubble);
+
+  // Click ripple at annotation point
+  const ripple = document.createElement('div');
+  ripple.className='click-ripple';
+  ripple.style.left = a.x;
+  ripple.style.top = a.y;
+  annotationLayer.appendChild(ripple);
+  setTimeout(()=>ripple.remove(), 700);
+}
+
+function goToSlide(idx, direction=1){
+  if(idx<0) idx=slides.length-1;
+  if(idx>=slides.length) idx=0;
+
+  const prev = document.getElementById(`slide-${currentSlide}`);
+  const next = document.getElementById(`slide-${idx}`);
+
+  // Fade transition
+  fadeOverlay.classList.add('fading');
+  setTimeout(()=>{
+    if(prev) prev.classList.remove('active');
+    if(next) next.classList.add('active');
+    fadeOverlay.classList.remove('fading');
+
+    currentSlide = idx;
+    const s = slides[idx];
+    currentTabName.textContent = s.name;
+    chromeUrl.textContent = s.url;
+    slideCounter.textContent = `${idx+1} / ${slides.length}`;
+    progressFill.style.width = ((idx/(slides.length-1))*100)+'%';
+
+    setTimeout(()=>showAnnotation(s), 500);
+  }, 250);
+}
+
+function startTimer(){
+  clearInterval(timer);
+  if(!isPlaying) return;
+  timer = setInterval(()=>{
+    goToSlide(currentSlide+1);
+  }, SLIDE_DURATION);
+}
+
+function resetTimer(){
+  clearInterval(timer);
+  startTimer();
+}
+
+// Init
+document.getElementById(`slide-0`).classList.add('active');
+currentTabName.textContent = slides[0].name;
+chromeUrl.textContent = slides[0].url;
+slideCounter.textContent = `1 / ${slides.length}`;
+setTimeout(()=>showAnnotation(slides[0]), 800);
+startTimer();
+
+document.getElementById('nextBtn').addEventListener('click',()=>{
+  goToSlide(currentSlide+1); resetTimer();
+});
+document.getElementById('prevBtn').addEventListener('click',()=>{
+  goToSlide(currentSlide-1); resetTimer();
+});
+document.getElementById('playBtn').addEventListener('click',()=>{
+  isPlaying=!isPlaying;
+  playBtn.textContent = isPlaying ? '⏸ Pausa' : '▶ Play';
+  if(isPlaying) startTimer(); else clearInterval(timer);
+});
+
+// Keyboard
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' '){ goToSlide(currentSlide+1); resetTimer(); }
+  if(e.key==='ArrowLeft'){ goToSlide(currentSlide-1); resetTimer(); }
+  if(e.key==='p'||e.key==='P'){
+    isPlaying=!isPlaying;
+    playBtn.textContent = isPlaying?'⏸ Pausa':'▶ Play';
+    if(isPlaying) startTimer(); else clearInterval(timer);
+  }
+});
+</script>
+</body>
+</html>
